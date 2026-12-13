@@ -149,7 +149,7 @@ function embedUrl(u){
 const playable=u=>kind(['',u])!=='link';
 {const nk=s=>s.toLowerCase().replace(/\(.*?\)|\[.*?\]/g,'').replace(/[^a-z0-9]/g,'');const io={};DATA.ioes.forEach(c=>io[nk(c.n)]=c);
  DATA.tdt.forEach(c=>{if(!c.s.some(x=>kind(x)!=='link')&&io[nk(c.n)])c.s=c.s.concat(io[nk(c.n)].s)});
- for(const k in DATA)DATA[k]=DATA[k].filter(c=>c.s.some(x=>kind(x)!=='link'));}
+}
 const NATIVE=document.createElement('video').canPlayType('application/vnd.apple.mpegurl')!=='';
 if(location.protocol==='file:'){$('warn').hidden=false;$('warn').innerHTML='Abierto como archivo local: los canales de TV directa y radio funcionan, pero los que se emiten por <b>YouTube o Twitch</b> solo se ven si la página está alojada en una web (por ejemplo, GitHub Pages).'}
 function render(){
@@ -161,7 +161,7 @@ function render(){
   const shown=vis.slice(0,800);
   $('list').innerHTML=shown.length?shown.map(c=>{
     const f=favs.some(x=>id(x)===id(c)),live=c.s.some(x=>kind(x)!=='link');
-    return `<div class="ch ${cur&&id(cur)===id(c)?'on':''}" data-i="${chans.indexOf(c)}">${c.l?`<img loading="lazy" src="${esc(c.l)}" alt="" onerror="this.style.visibility='hidden'">`:'<span class="ph"></span>'}<div><b>${esc(c.n)}</b><small>${esc(c.g)}</small></div><button class="fav ${f?'y':''}" title="Favorito">★</button></div>`;
+    return `<div class="ch ${cur&&id(cur)===id(c)?'on':''}" data-i="${chans.indexOf(c)}">${c.l?`<img loading="lazy" src="${esc(c.l)}" alt="" onerror="this.style.visibility='hidden'">`:'<span class="ph"></span>'}<div><b>${esc(c.n)}</b><small>${esc(c.g)}${live?'':' · se abre en su web ↗'}</small></div><button class="fav ${f?'y':''}" title="Favorito">★</button></div>`;
   }).join('')+(vis.length>800?`<p style="padding:12px;color:var(--mut)">Mostrando 800 de ${vis.length}. Usa el buscador.</p>`:''):'<p style="padding:12px;color:var(--mut)">Sin resultados.</p>';
 }
 function stream(u){
@@ -192,7 +192,9 @@ function play(c){
     +(c.w?`<a href="${esc(c.w)}" target="_blank" rel="noopener">Web oficial ↗</a>`:'');
   $('alts')._ps=ps;
   if(ps.length)useSrc(ps[0]);
-  else{embed(c.w||'about:blank');$('msg').textContent='Este canal solo se emite desde su web oficial. Si arriba no aparece, es porque la cadena no permite verlo dentro de otras páginas: usa “Web oficial”.'}
+  else{const v=$('v');if(hls){hls.destroy();hls=null}v.pause();v.removeAttribute('src');v.load();$('fr').hidden=true;$('copy').hidden=true;
+    if(c.w)window.open(c.w,'tvlibre_web');
+    $('msg').textContent='Esta cadena solo emite en su web oficial, con protección anticopia, y no deja verla dentro de otras aplicaciones. Se ha abierto en otra pestaña; si no, pulsa “Web oficial”.'}
   render();
 }
 $('alts').onclick=e=>{const b=e.target.closest('button[data-i]');if(!b)return;[...$('alts').querySelectorAll('button')].forEach(x=>x.classList.toggle('on',x===b));useSrc($('alts')._ps[+b.dataset.i])};
