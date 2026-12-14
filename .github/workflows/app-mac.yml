@@ -1,0 +1,50 @@
+name: Compilar LibrePlayer (Mac)
+
+on:
+  push:
+    paths: ['app/**', '.github/workflows/app-mac.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  mac:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compilar (Intel + Apple Silicon)
+        run: |
+          set -e
+          SDK=$(xcrun --sdk macosx --show-sdk-path)
+          mkdir -p out
+          xcrun swiftc -parse-as-library -O -sdk "$SDK" -target x86_64-apple-macos12.0 -o out/x86 app/Sources/*.swift
+          xcrun swiftc -parse-as-library -O -sdk "$SDK" -target arm64-apple-macos12.0 -o out/arm app/Sources/*.swift
+
+      - name: Montar la app
+        run: |
+          set -e
+          APP=out/LibrePlayer.app
+          mkdir -p $APP/Contents/MacOS $APP/Contents/Resources
+          lipo -create -output $APP/Contents/MacOS/LibrePlayer out/x86 out/arm
+          sed "s/BUILD/${{ github.run_number }}/" app/Info.plist > $APP/Contents/Info.plist
+          cp data.json $APP/Contents/Resources/data.json
+          mkdir -p out/AppIcon.iconset
+          for s in 16 32 128 256 512; do
+            sips -z $s $s app/Resources/icon.png --out out/AppIcon.iconset/icon_${s}x${s}.png >/dev/null
+            d=$((s*2)); sips -z $d $d app/Resources/icon.png --out out/AppIcon.iconset/icon_${s}x${s}@2x.png >/dev/null
+          done
+          iconutil -c icns out/AppIcon.iconset -o $APP/Contents/Resources/AppIcon.icns
+          codesign --force --deep --sign - $APP
+          cd out && ditto -c -k --keepParent LibrePlayer.app LibrePlayer-Mac.zip
+          ls -la
+
+      - name: Publicar descarga
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "app-v1.0.${{ github.run_number }}" out/LibrePlayer-Mac.zip \
+            --title "LibrePlayer 1.0.${{ github.run_number }}" \
+            --notes "Descarga LibrePlayer-Mac.zip, descomprímelo y arrastra LibrePlayer a Aplicaciones. La primera vez: clic derecho sobre la app → Abrir → Abrir." \
+            --latest

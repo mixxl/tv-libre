@@ -100,12 +100,18 @@ def main():
         'ioes': parse_m3u(io_es),
         'updated': tdt_date(tdt),
     }
+    nk = lambda s: re.sub(r'[^a-z0-9]', '', re.sub(r'\(.*?\)|\[.*?\]', '', s.lower()))
+    io = {nk(c['n']): c for c in data['ioes']}
+    for c in data['tdt']:  # señal alternativa de iptv-org para canales que en TDTChannels solo tienen web
+        if not c['s'] and nk(c['n']) in io:
+            c['s'] = io[nk(c['n'])]['s']
     for k in ('tdt', 'tdtr', 'ioes'):
         if len(data[k]) < 50:
             sys.exit(f'Lista {k} sospechosamente corta ({len(data[k])}); no se publica.')
     tpl = (ROOT / 'build' / 'template.html').read_text(encoding='utf8')
     blob = json.dumps(data, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')
     (ROOT / 'index.html').write_text(tpl.replace('__DATA__', blob), encoding='utf8')
+    (ROOT / 'data.json').write_text(json.dumps(data, ensure_ascii=False, separators=(',', ':')), encoding='utf8')
     print('canales', {k: len(data[k]) for k in ('tdt', 'tdtr', 'ioes')})
 
     if len(sys.argv) > 3 and Path(sys.argv[3]).exists():
